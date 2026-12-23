@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 12: Relationships Between Sides and Angles in a Right Triangle (3D Interactive)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f7fb;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Subtle grid canvas backdrop */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #f8fafc;
+      background-image:
+        radial-gradient(circle at 30% 45%, rgba(79, 70, 229, 0.08), transparent 55%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Mathematical & Fraction Typography */
+    .math-font {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      font-size: 0.85em;
+      line-height: 1.08;
+      margin: 0 2px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .frac-num {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 3px;
+    }
+
+    .frac-den {
+      padding: 0 3px;
+    }
+
+    /* Custom Scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(241, 245, 249, 0.7);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.55);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.8);
+    }
+
+    /* Audio Soundwave Indicator */
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1.25); }
+    }
+    .wave-bar {
+      display: inline-block;
+      width: 3px;
+      height: 12px;
+      background-color: currentColor;
+      border-radius: 2px;
+      animation: wavePulse 0.65s infinite ease-in-out;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+
+    /* Projected 3D Node Badges */
+    .node-badge {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      z-index: 6;
+    }
+    .node-badge:hover {
+      transform: translate(-50%, -56%) scale(1.06);
+    }
+
+    /* 3D Flashcard Flip Mechanics */
+    .flashcard-scene {
+      perspective: 1100px;
+    }
+    .flashcard-card {
+      position: relative;
+      width: 100%;
+      min-height: 255px;
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .flashcard-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Scene Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Projected 3D Node Badges Layer -->
+  <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Top Navigation & Language / Speech Controls -->
+  <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 bg-white/92 backdrop-blur-md border border-slate-200/90 shadow-lg rounded-2xl px-3.5 py-2.5">
+    <!-- Brand & Lesson Title -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-indigo-600 to-emerald-600 text-white flex items-center justify-center font-extrabold text-xs shadow-md shrink-0 math-font">
+        &Delta;ABC
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
+            Math 9 • 3D Interactive
+          </span>
+          <span id="speaking-badge" class="hidden items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="ml-1" id="speaking-text">Speaking...</span>
+          </span>
+        </div>
+        <h1 id="header-title" class="text-sm sm:text-base font-extrabold text-slate-800 leading-tight mt-0.5">
+          Lesson 12: Relationships Between Sides &amp; Angles in a Right Triangle
+        </h1>
+      </div>
+    </div>
+
+    <!-- Language Mode, Speech & View Controls -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <!-- Language Switcher -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Language Mode">
+        <button type="button" data-action="set-lang" data-lang="en" id="btn-lang-en" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+          🇬🇧 English
+        </button>
+        <button type="button" data-action="set-lang" data-lang="bi" id="btn-lang-bi" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-sm">
+          🌐 Song ngữ (EN-VI)
+        </button>
+        <button type="button" data-action="set-lang" data-lang="vi" id="btn-lang-vi" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+          🇻🇳 Tiếng Việt
+        </button>
+      </div>
+
+      <!-- Speech Rate Button -->
+      <button type="button" data-action="toggle-rate" id="btn-rate" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition" title="Toggle reading speed / Đổi tốc độ đọc">
+        <span>🔊</span>
+        <span id="rate-label">1.0x</span>
+      </button>
+
+      <!-- Auto-Read Toggle -->
+      <button type="button" data-action="toggle-autoread" id="btn-autoread" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white border border-emerald-700 text-xs font-bold shadow-xs transition" title="Auto-read when clicking cards / Tự động đọc khi chọn">
+        <span>🎙️</span>
+        <span id="autoread-label">Auto: ON</span>
+      </button>
+
+      <!-- Reset 3D Camera -->
+      <button type="button" data-action="reset-camera" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition" title="Reset 3D View / Đặt lại góc nhìn">
+        <span>🎯</span>
+        <span class="hidden sm:inline" id="btn-reset-label">Reset View</span>
+      </button>
+
+      <!-- Drawer Toggle -->
+      <button type="button" data-action="toggle-drawer" id="btn-toggle-drawer" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+        <span id="drawer-toggle-icon">📖</span>
+        <span id="drawer-toggle-label">Hide Panel</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bottom-Left 3D Island Navigation Bar -->
+  <nav id="bottom-nav" class="fixed bottom-3 left-3 z-20 flex flex-col gap-1.5 max-w-[calc(100vw-1.5rem)] lg:max-w-[54vw]">
+    <div class="flex flex-wrap items-center gap-1.5 bg-white/92 backdrop-blur-md p-1.5 rounded-2xl border border-slate-200/90 shadow-lg">
+      <button type="button" data-action="focus-node" data-node="core" id="nav-core" class="node-nav-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 bg-indigo-600 text-white shadow-sm transition">
+        <span>🌐</span> <span data-en="Overview" data-vi="Tổng quan">Overview</span>
+      </button>
+      <button type="button" data-action="focus-node" data-node="hyp" id="nav-hyp" class="node-nav-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 transition">
+        <span>🟠</span> <span data-en="1. Hypotenuse & Legs" data-vi="1. Cạnh huyền & Cạnh GV">1. Hypotenuse &amp; Legs</span>
+      </button>
+      <button type="button" data-action="focus-node" data-node="legs" id="nav-legs" class="node-nav-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition">
+        <span>🔵</span> <span data-en="2. Two Legs" data-vi="2. Hai cạnh góc vuông">2. Two Legs</span>
+      </button>
+      <button type="button" data-action="focus-node" data-node="solve" id="nav-solve" class="node-nav-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
+        <span>🟢</span> <span data-en="3. Solving & Apps" data-vi="3. Giải tam giác & Ứng dụng">3. Solving &amp; Apps</span>
+      </button>
+      <button type="button" data-action="focus-node" data-node="vocab" id="nav-vocab" class="node-nav-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition">
+        <span>🟣</span> <span data-en="4. Vocab Cards" data-vi="4. Thẻ Từ Vựng">4. Vocab Cards</span>
+      </button>
+      <button type="button" data-action="focus-node" data-node="lab" id="nav-lab" class="node-nav-btn px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+        <span>📐</span> <span data-en="5. 3D Solver Lab" data-vi="5. Giải Tam Giác 3D">5. 3D Solver Lab</span>
+      </button>
+    </div>
+    <div id="hint-bar" class="hidden sm:flex items-center gap-2 text-[11px] font-medium text-slate-600 bg-white/85 backdrop-blur-sm px-3 py-1 rounded-xl border border-slate-200/80 w-fit shadow-xs">
+      🖱️ Drag to rotate 360° • Scroll to zoom • Click any 3D island, flashcard, or speaker 🔊 to listen
+    </div>
+  </nav>
+
+  <!-- Right Side Interactive Learning & Flashcard Drawer -->
+  <aside id="study-drawer" class="fixed top-20 bottom-3 right-3 z-20 w-[calc(100vw-1.5rem)] sm:w-[445px] lg:w-[500px] bg-white/95 backdrop-blur-xl border border-slate-200/90 shadow-2xl rounded-3xl flex flex-col overflow-hidden transition-transform duration-300 ease-out">
+    <!-- Drawer Header -->
+    <div id="drawer-header" class="px-5 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white flex items-center justify-between gap-3 shrink-0">
+      <div>
+        <span id="drawer-badge" class="text-[11px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+          3D Mind Map Hub
+        </span>
+        <h2 id="drawer-title" class="text-base sm:text-lg font-extrabold mt-1 leading-snug">
+          Lesson 12: Relationships Between Sides &amp; Angles
+        </h2>
+        <p id="drawer-subtitle" class="text-xs text-white/90 font-medium">
+          Bài 12: Một số hệ thức giữa cạnh, góc trong tam giác vuông
+        </p>
+      </div>
+      <button type="button" data-action="read-section" class="flex items-center gap-1.5 bg-white/20 hover:bg-white/30 active:scale-95 text-white px-3 py-2 rounded-xl text-xs font-bold backdrop-blur-sm transition shadow-sm shrink-0" title="Read entire section aloud">
+        <span>🔊</span>
+        <span id="read-all-label">Read All</span>
+      </button>
+    </div>
+
+    <!-- Drawer Scrollable Body -->
+    <div id="drawer-content" class="p-4 sm:p-5 overflow-y-auto custom-scroll flex-1 space-y-4">
+      <!-- Content dynamically rendered by JS -->
+    </div>
+  </aside>
+
+  <!-- Toast Notification Box (No alert() used) -->
+  <div id="toast-box" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl border border-slate-700">
+    Notification
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. LESSON 12 CURRICULUM DATA (ALIGNED WITH ALL 3 BILINGUAL LESSON 12 IMAGES)
+      // =========================================================================
+      const LESSON_DATA = {
+        core: {
+          id: 'core',
+          headerGradient: 'from-indigo-600 via-purple-600 to-pink-600',
+          badgeEn: '3D Mind Map Hub',
+          badgeVi: 'Trung tâm Sơ đồ Tư duy 3D',
+          titleEn: 'Lesson 12: Side & Angle Relations in a Right Triangle',
+          titleVi: 'Bài 12: Một số hệ thức giữa cạnh, góc trong tam giác vuông',
+          cards: [
+            {
+              id: 'core-intro',
+              tagEn: '3D Interactive Guide',
+              tagVi: 'Hướng dẫn học cùng mô hình 3D',
+              enHtml: 'Explore the <strong>4 orbiting 3D knowledge islands</strong> and the live <strong>3D Right Triangle ABC</strong> on the floor (right-angled at A, hypotenuse <span class="font-bold text-amber-600">BC = a</span>, leg <span class="font-bold text-rose-600">AC = b</span>, leg <span class="font-bold text-sky-600">AB = c</span>). Click any island, floating flashcard, or speaker <span class="font-bold">🔊</span> to hear natural English pronunciation.',
+              viHtml: 'Khám phá <strong>4 hòn đảo kiến thức 3D xoay quanh</strong> cùng mô hình <strong>Tam giác vuông ABC 3D</strong> ở giữa sàn (vuông tại A, cạnh huyền <span class="font-bold text-amber-600">BC = a</span>, cạnh góc vuông <span class="font-bold text-rose-600">AC = b</span>, <span class="font-bold text-sky-600">AB = c</span>). Nhấn vào đảo 3D, thẻ từ vựng hoặc nút loa <span class="font-bold">🔊</span> để nghe phát âm tiếng Anh chuẩn.',
+              speakEn: 'Welcome to Lesson 12: Relationships Between Sides and Angles in a Right Triangle. Click any of the four orbiting 3D islands, floating vocabulary flashcards, or use the 3D right triangle solver on the floor.',
+              speakVi: 'Chào mừng các em đến với Bài 12: Một số hệ thức giữa cạnh, góc trong tam giác vuông. Hãy nhấn vào 4 hòn đảo kiến thức 3D, các thẻ từ vựng nổi hoặc sử dụng mô hình giải tam giác vuông 3D ở giữa sàn.'
+            },
+            {
+              id: 'core-pillars',
+              tagEn: 'Lesson 12 Summary (3 Main Branches + Vocab)',
+              tagVi: 'Tóm tắt 3 nhánh kiến thức & Từ vựng',
+              enHtml: `
+                <ul class="space-y-2 text-sm">
+                  <li>🟠 <strong>Hypotenuse &amp; Legs:</strong> <span class="math-font font-bold text-orange-700">b = a&middot;sin B = a&middot;cos C</span>; &nbsp;<span class="math-font font-bold text-orange-700">c = a&middot;sin C = a&middot;cos B</span>.</li>
+                  <li>🔵 <strong>Two Legs Relations:</strong> <span class="math-font font-bold text-sky-700">b = c&middot;tan B = c&middot;cot C</span>; &nbsp;<span class="math-font font-bold text-sky-700">c = b&middot;tan C = b&middot;cot B</span>.</li>
+                  <li>🟢 <strong>Solving a Right Triangle &amp; Applications:</strong> Finding all unknown sides &amp; angles + real-life <em>angle of elevation</em> &amp; <em>angle of depression</em>.</li>
+                  <li>🟣 <strong>Math Vocabulary:</strong> 8 essential English geometry terms with IPA &amp; pronunciation.</li>
+                </ul>`,
+              viHtml: `
+                <ul class="space-y-2 text-sm">
+                  <li>🟠 <strong>Hệ thức giữa cạnh huyền và cạnh góc vuông:</strong> <span class="math-font font-bold text-orange-700">b = a&middot;sin B = a&middot;cos C</span>; &nbsp;<span class="math-font font-bold text-orange-700">c = a&middot;sin C = a&middot;cos B</span>.</li>
+                  <li>🔵 <strong>Hệ thức giữa hai cạnh góc vuông:</strong> <span class="math-font font-bold text-sky-700">b = c&middot;tan B = c&middot;cot C</span>; &nbsp;<span class="math-font font-bold text-sky-700">c = b&middot;tan C = b&middot;cot B</span>.</li>
+                  <li>🟢 <strong>Giải tam giác vuông &amp; Ứng dụng:</strong> Tìm tất cả các cạnh và góc chưa biết + bài toán thực tế về <em>góc nâng</em> và <em>góc hạ</em>.</li>
+                  <li>🟣 <strong>Từ vựng Toán tiếng Anh:</strong> 8 thuật ngữ cốt lõi kèm phiên âm IPA &amp; phát âm.</li>
+                </ul>`,
+              speakEn: 'Lesson 12 covers four main areas: Relationship between hypotenuse and legs; relationship between two legs; solving a right triangle and real-life applications; and eight essential math vocabulary words.',
+              speakVi: 'Bài 12 gồm bốn phần chính: Hệ thức giữa cạnh huyền và cạnh góc vuông; hệ thức giữa hai cạnh góc vuông; giải tam giác vuông và ứng dụng thực tế; và tám từ vựng toán tiếng Anh.'
+            }
+          ],
+          showLab: true,
+          showQuiz: false
+        },
+
+        hyp: {
+          id: 'hyp',
+          headerGradient: 'from-orange-500 to-amber-600',
+          badgeEn: 'Island 1 • Orange Node',
+          badgeVi: 'Đảo 1 • Khối Cam',
+          titleEn: 'Relationship Between Hypotenuse and Legs',
+          titleVi: 'Hệ thức giữa Cạnh huyền và Cạnh góc vuông',
+          cards: [
+            {
+              id: 'h-formulas',
+              tagEn: 'Formulas in Right Triangle ABC (∠A = 90°)',
+              tagVi: 'Công thức trong tam giác ABC vuông tại A',
+              enHtml: 'In triangle <span class="math-font font-bold">ABC</span> right-angled at <span class="math-font font-bold">A</span>, with hypotenuse <span class="math-font font-bold text-amber-700">BC = a</span>, and legs <span class="math-font font-bold text-rose-600">AC = b</span>, <span class="math-font font-bold text-sky-600">AB = c</span>:<div class="my-2 bg-orange-50 border border-orange-200 rounded-xl p-3 math-font text-sm sm:text-base font-extrabold text-orange-900 space-y-1.5 text-center"><div>&bull; b = a &middot; sin B = a &middot; cos C</div><div>&bull; c = a &middot; sin C = a &middot; cos B</div></div>',
+              viHtml: 'Trong tam giác <span class="math-font font-bold">ABC</span> vuông tại <span class="math-font font-bold">A</span>, cạnh huyền <span class="math-font font-bold text-amber-700">BC = a</span>, hai cạnh góc vuông <span class="math-font font-bold text-rose-600">AC = b</span>, <span class="math-font font-bold text-sky-600">AB = c</span>:<div class="my-2 bg-orange-50 border border-orange-200 rounded-xl p-3 math-font text-sm sm:text-base font-extrabold text-orange-900 space-y-1.5 text-center"><div>&bull; b = a &middot; sin B = a &middot; cos C</div><div>&bull; c = a &middot; sin C = a &middot; cos B</div></div>',
+              speakEn: 'Triangle ABC is right-angled at A, with hypotenuse a, and legs b and c: b equals a times sine B, which equals a times cosine C; and c equals a times sine C, which equals a times cosine B.',
+              speakVi: 'Tam giác ABC vuông tại A, cạnh huyền a, các cạnh góc vuông b và c: b bằng a nhân sin B bằng a nhân côsin C; c bằng a nhân sin C bằng a nhân côsin B.'
+            },
+            {
+              id: 'h-rule',
+              tagEn: 'Verbal Rule (Theorem 1)',
+              tagVi: 'Quy tắc phát biểu bằng lời (Định lí 1)',
+              enHtml: '<strong>Rule:</strong> In a right triangle, each <strong>leg</strong> equals:<br>&bull; <span class="font-bold text-orange-700">Hypotenuse &times; sin(opposite angle)</span><br>&bull; <span class="font-bold text-orange-700">Hypotenuse &times; cos(adjacent angle)</span>',
+              viHtml: '<strong>Quy tắc:</strong> Trong tam giác vuông, mỗi <strong>cạnh góc vuông</strong> bằng:<br>&bull; <span class="font-bold text-orange-700">Cạnh huyền &times; sin góc đối</span><br>&bull; <span class="font-bold text-orange-700">Cạnh huyền &times; cos góc kề</span>',
+              speakEn: 'Rule: Leg equals Hypotenuse times sine of the opposite angle, or Hypotenuse times cosine of the adjacent angle.',
+              speakVi: 'Quy tắc: Cạnh góc vuông bằng cạnh huyền nhân sin góc đối, hoặc bằng cạnh huyền nhân côsin góc kề.'
+            }
+          ],
+          showLab: true,
+          showQuiz: false
+        },
+
+        legs: {
+          id: 'legs',
+          headerGradient: 'from-sky-500 to-blue-600',
+          badgeEn: 'Island 2 • Blue Node',
+          badgeVi: 'Đảo 2 • Khối Xanh Dương',
+          titleEn: 'Relationship Between Two Legs',
+          titleVi: 'Hệ thức giữa Hai cạnh góc vuông',
+          cards: [
+            {
+              id: 'l-formulas',
+              tagEn: 'Formulas in Right Triangle ABC (∠A = 90°)',
+              tagVi: 'Công thức liên hệ hai cạnh góc vuông b và c',
+              enHtml: 'In triangle <span class="math-font font-bold">ABC</span> right-angled at <span class="math-font font-bold">A</span>, with legs <span class="math-font font-bold text-rose-600">b</span> and <span class="math-font font-bold text-sky-600">c</span>:<div class="my-2 bg-sky-50 border border-sky-200 rounded-xl p-3 math-font text-sm sm:text-base font-extrabold text-sky-900 space-y-1.5 text-center"><div>&bull; b = c &middot; tan B = c &middot; cot C</div><div>&bull; c = b &middot; tan C = b &middot; cot B</div></div>',
+              viHtml: 'Trong tam giác <span class="math-font font-bold">ABC</span> vuông tại <span class="math-font font-bold">A</span>, hai cạnh góc vuông <span class="math-font font-bold text-rose-600">b</span> và <span class="math-font font-bold text-sky-600">c</span>:<div class="my-2 bg-sky-50 border border-sky-200 rounded-xl p-3 math-font text-sm sm:text-base font-extrabold text-sky-900 space-y-1.5 text-center"><div>&bull; b = c &middot; tan B = c &middot; cot C</div><div>&bull; c = b &middot; tan C = b &middot; cot B</div></div>',
+              speakEn: 'Triangle ABC is right-angled at A, with legs b and c: b equals c times tangent B, which equals c times cotangent C; and c equals b times tangent C, which equals b times cotangent B.',
+              speakVi: 'Tam giác ABC vuông tại A, hai cạnh góc vuông b và c: b bằng c nhân tang B bằng c nhân côtang C; c bằng b nhân tang C bằng b nhân côtang B.'
+            },
+            {
+              id: 'l-rule',
+              tagEn: 'Verbal Rule (Theorem 2)',
+              tagVi: 'Quy tắc phát biểu bằng lời (Định lí 2)',
+              enHtml: '<strong>Rule:</strong> In a right triangle, <strong>each leg</strong> equals:<br>&bull; <span class="font-bold text-sky-700">Other leg &times; tan(opposite angle)</span><br>&bull; <span class="font-bold text-sky-700">Other leg &times; cot(adjacent angle)</span>',
+              viHtml: '<strong>Quy tắc:</strong> Trong tam giác vuông, <strong>cạnh góc vuông này</strong> bằng:<br>&bull; <span class="font-bold text-sky-700">Cạnh góc vuông kia &times; tan góc đối</span><br>&bull; <span class="font-bold text-sky-700">Cạnh góc vuông kia &times; cot góc kề</span>',
+              speakEn: 'Rule: Each leg equals the other leg times tangent of the opposite angle, or the other leg times cotangent of the adjacent angle.',
+              speakVi: 'Quy tắc: Cạnh góc vuông này bằng cạnh góc vuông kia nhân tang góc đối, hoặc bằng cạnh góc vuông kia nhân côtang góc kề.'
+            }
+          ],
+          showLab: true,
+          showQuiz: false
+        },
+
+        solve: {
+          id: 'solve',
+          headerGradient: 'from-emerald-500 to-green-600',
+          badgeEn: 'Island 3 • Green Node',
+          badgeVi: 'Đảo 3 • Khối Xanh Lá',
+          titleEn: 'Solving a Right Triangle & Applications',
+          titleVi: 'Giải tam giác vuông & Ứng dụng thực tế',
+          cards: [
+            {
+              id: 's-def',
+              tagEn: 'Definition — Solving a Right Triangle',
+              tagVi: 'Khái niệm Giải tam giác vuông',
+              enHtml: '<strong>Solving a right triangle</strong> is to find <strong>all unknown sides and angles</strong> when given <strong>two sides</strong>, or <strong>one side and one acute angle</strong>.',
+              viHtml: '<strong>Giải tam giác vuông</strong> là tìm <strong>tất cả các cạnh và các góc còn lại</strong> khi biết trước <strong>2 cạnh</strong> hoặc <strong>1 cạnh và 1 góc nhọn</strong>.',
+              speakEn: 'Definition: Solving a right triangle is to find all unknown sides and angles when given two sides, or one side and one acute angle.',
+              speakVi: 'Khái niệm: Giải tam giác vuông là tìm tất cả các cạnh và các góc còn lại khi biết 2 cạnh hoặc 1 cạnh và 1 góc nhọn.'
+            },
+            {
+              id: 's-ex',
+              tagEn: 'Worked Example (B = 42°, AB = 3 cm)',
+              tagVi: 'Ví dụ minh họa (Góc B = 42°, AB = 3 cm)',
+              enHtml: 'Given right triangle <span class="math-font font-bold">ABC</span> at <span class="math-font font-bold">A</span> with <span class="math-font font-bold text-emerald-700">B = 42&deg;</span>, <span class="math-font font-bold text-sky-700">AB = 3 cm</span>:<br><div class="mt-2 bg-emerald-50/90 border border-emerald-200 rounded-xl p-3 math-font text-xs sm:text-sm space-y-1 text-slate-800 font-bold"><div>&bull; C = 90&deg; - 42&deg; = <span class="text-emerald-700">48&deg;</span></div><div>&bull; AC = AB &middot; tan B = 3 &middot; tan 42&deg; &approx; <span class="text-rose-600">2.70 cm</span></div><div>&bull; BC = <span class="frac"><span class="frac-num">AB</span><span class="frac-den">cos B</span></span> = <span class="frac"><span class="frac-num">3</span><span class="frac-den">cos 42&deg;</span></span> &approx; <span class="text-amber-700">4.04 cm</span></div></div>',
+              viHtml: 'Cho tam giác <span class="math-font font-bold">ABC</span> vuông tại <span class="math-font font-bold">A</span> có <span class="math-font font-bold text-emerald-700">B = 42&deg;</span>, <span class="math-font font-bold text-sky-700">AB = 3 cm</span>:<br><div class="mt-2 bg-emerald-50/90 border border-emerald-200 rounded-xl p-3 math-font text-xs sm:text-sm space-y-1 text-slate-800 font-bold"><div>&bull; C = 90&deg; - 42&deg; = <span class="text-emerald-700">48&deg;</span></div><div>&bull; AC = AB &middot; tan B = 3 &middot; tan 42&deg; &approx; <span class="text-rose-600">2,70 cm</span></div><div>&bull; BC = <span class="frac"><span class="frac-num">AB</span><span class="frac-den">cos B</span></span> = <span class="frac"><span class="frac-num">3</span><span class="frac-den">cos 42&deg;</span></span> &approx; <span class="text-amber-700">4,04 cm</span></div></div>',
+              speakEn: 'Worked Example: Given right triangle ABC at A with angle B equal to 42 degrees and AB equal to 3 centimeters: Angle C equals 90 minus 42, which is 48 degrees. Side AC equals 3 times tangent 42 degrees, approximately 2.70 centimeters. Hypotenuse BC equals 3 over cosine 42 degrees, approximately 4.04 centimeters.',
+              speakVi: 'Ví dụ minh họa: Cho tam giác ABC vuông tại A có góc B bằng 42 độ, AB bằng 3 xăng-ti-mét: Góc C bằng 90 trừ 42 bằng 48 độ. Cạnh AC bằng 3 nhân tang 42 độ, xấp xỉ 2 phẩy 70 xăng-ti-mét. Cạnh huyền BC bằng 3 chia côsin 42 độ, xấp xỉ 4 phẩy 04 xăng-ti-mét.'
+            },
+            {
+              id: 's-angles',
+              tagEn: 'Angles in Real Life (Elevation & Depression)',
+              tagVi: 'Góc trong thực tế (Góc nâng & Góc hạ)',
+              enHtml: '• <strong>Angle of elevation</strong> (<em>góc nâng</em>): The angle between the <strong>horizontal</strong> line of sight and the line of sight looking <strong>upward</strong> to an object.<br>• <strong>Angle of depression</strong> (<em>góc hạ</em>): The angle between the <strong>horizontal</strong> line of sight and the line of sight looking <strong>downward</strong> to an object.',
+              viHtml: '• <strong>Góc nâng</strong> (<em>angle of elevation</em>): Góc tạo bởi tia ngắm <strong>nằm ngang</strong> và tia ngắm hướng <strong>lên trên</strong> tới vật thể.<br>• <strong>Góc hạ</strong> (<em>angle of depression</em>): Góc tạo bởi tia ngắm <strong>nằm ngang</strong> và tia ngắm hướng <strong>xuống dưới</strong> tới vật thể.',
+              speakEn: 'Angles in real life: The angle of elevation is the angle between the horizontal line and the line of sight looking upward. The angle of depression is the angle between the horizontal line and the line of sight looking downward.',
+              speakVi: 'Góc trong thực tế: Góc nâng là góc tạo bởi phương nằm ngang và tia ngắm hướng lên trên. Góc hạ là góc tạo bởi phương nằm ngang và tia ngắm hướng xuống dưới.'
+            }
+          ],
+          showLab: false,
+          showQuiz: true
+        },
+
+        vocab: {
+          id: 'vocab',
+          headerGradient: 'from-purple-600 to-fuchsia-600',
+          badgeEn: 'Island 4 • Purple Node',
+          badgeVi: 'Đảo 4 • Khối Tím',
+          titleEn: 'Math Vocabulary IPA Flashcards',
+          titleVi: 'Bộ Thẻ Từ Vựng Toán Tiếng Anh (IPA + Đọc)',
+          cards: [],
+          vocabList: [
+            {
+              num: 1,
+              en: 'leg',
+              ipa: '/leɡ/',
+              vi: 'cạnh góc vuông',
+              formulaHtml: 'b = a&middot;sin B = c&middot;tan B',
+              exEn: 'In right triangle ABC, sides b and c are the two legs.',
+              exVi: 'Trong tam giác vuông ABC, hai cạnh b và c là hai cạnh góc vuông.',
+              gradient: 'from-rose-500 to-pink-600',
+              badgeBg: 'bg-rose-500'
+            },
+            {
+              num: 2,
+              en: 'hypotenuse',
+              ipa: '/haɪˈpɒtənjuːz/',
+              vi: 'cạnh huyền',
+              formulaHtml: 'a = <span class="frac"><span class="frac-num">b</span><span class="frac-den">sin B</span></span> = <span class="frac"><span class="frac-num">c</span><span class="frac-den">cos B</span></span>',
+              exEn: 'The hypotenuse is always opposite the 90-degree right angle.',
+              exVi: 'Cạnh huyền luôn đối diện với góc vuông 90 độ.',
+              gradient: 'from-emerald-500 to-teal-600',
+              badgeBg: 'bg-emerald-500'
+            },
+            {
+              num: 3,
+              en: 'solve a right triangle',
+              ipa: '/sɒlv ə raɪt ˈtraɪæŋɡl/',
+              vi: 'giải tam giác vuông',
+              formulaHtml: 'Find all unknown sides (a, b, c) &amp; angles (B, C)',
+              exEn: 'To solve a right triangle, find all missing sides and angles.',
+              exVi: 'Để giải tam giác vuông, hãy tìm tất cả các cạnh và góc còn thiếu.',
+              gradient: 'from-sky-500 to-blue-600',
+              badgeBg: 'bg-sky-500'
+            },
+            {
+              num: 4,
+              en: 'angle of elevation',
+              ipa: '/ˈæŋɡl əv ˌelɪˈveɪʃn/',
+              vi: 'góc nâng',
+              formulaHtml: 'tan(&theta;<sub>elev</sub>) = <span class="frac"><span class="frac-num">vertical height</span><span class="frac-den">horizontal distance</span></span>',
+              exEn: 'Looking up at the top of a building forms an angle of elevation.',
+              exVi: 'Ngước nhìn lên đỉnh một tòa nhà tạo thành một góc nâng.',
+              gradient: 'from-amber-500 to-orange-600',
+              badgeBg: 'bg-amber-500'
+            },
+            {
+              num: 5,
+              en: 'angle of depression',
+              ipa: '/ˈæŋɡl əv dɪˈpreʃn/',
+              vi: 'góc hạ',
+              formulaHtml: '&theta;<sub>dep</sub> = &theta;<sub>elev</sub> &nbsp;(alternate interior angles)',
+              exEn: 'Looking down at a boat from a tower forms an angle of depression.',
+              exVi: 'Nhìn xuống một chiếc thuyền từ trên tháp tạo thành một góc hạ.',
+              gradient: 'from-teal-500 to-cyan-600',
+              badgeBg: 'bg-teal-500'
+            },
+            {
+              num: 6,
+              en: 'angle of inclination',
+              ipa: '/ˈæŋɡl əv ˌɪnklɪˈneɪʃn/',
+              vi: 'góc nghiêng / độ nghiêng',
+              formulaHtml: 'Slope / ramp angle &alpha; with the ground',
+              exEn: 'A ladder leans against a wall at an angle of inclination of 60 degrees.',
+              exVi: 'Chiếc thang tựa vào tường tạo một góc nghiêng 60 độ so với mặt đất.',
+              gradient: 'from-purple-500 to-indigo-600',
+              badgeBg: 'bg-purple-500'
+            },
+            {
+              num: 7,
+              en: 'horizontal & vertical',
+              ipa: '/ˌhɒrɪˈzɒntl/ & /ˈvɜːtɪkl/',
+              vi: 'nằm ngang & thẳng đứng',
+              formulaHtml: 'Horizontal &perp; Vertical &rArr; 90&deg; right angle',
+              exEn: 'A vertical flagpole stands perpendicular to the horizontal ground.',
+              exVi: 'Cột cờ thẳng đứng vuông góc với mặt đất nằm ngang.',
+              gradient: 'from-lime-600 to-green-600',
+              badgeBg: 'bg-lime-600'
+            },
+            {
+              num: 8,
+              en: 'round to',
+              ipa: '/raʊnd tuː/',
+              vi: 'làm tròn đến',
+              formulaHtml: '3 &middot; tan 42&deg; &approx; 2.70 &nbsp;(round to 2 decimal places)',
+              exEn: 'Round your final answer to two decimal places.',
+              exVi: 'Hãy làm tròn kết quả cuối cùng đến chữ số thập phân thứ hai.',
+              gradient: 'from-blue-600 to-indigo-700',
+              badgeBg: 'bg-blue-500'
+            }
+          ],
+          showLab: false,
+          showQuiz: true
+        },
+
+        lab: {
+          id: 'lab',
+          headerGradient: 'from-amber-500 via-orange-500 to-rose-500',
+          badgeEn: 'Interactive 3D Right Triangle Solver',
+          badgeVi: 'Phòng Thí Nghiệm Giải Tam Giác Vuông 3D',
+          titleEn: '3D Right Triangle ABC & Sightline Simulator',
+          titleVi: 'Mô phỏng Giải Tam Giác Vuông ABC & Góc Nâng / Góc Hạ 3D',
+          cards: [
+            {
+              id: 'lab-guide',
+              tagEn: 'Live 3D Sync',
+              tagVi: 'Đồng bộ mô hình 3D trực tiếp',
+              enHtml: 'Adjust acute angle <span class="math-font font-bold text-indigo-700">B</span> and leg <span class="math-font font-bold text-sky-700">c = AB</span> below (or click the <strong>Worked Example B = 42&deg;, AB = 3 cm</strong> preset) to solve <span class="math-font font-bold">&Delta;ABC</span> live and reshape the <strong>3D Right Triangle</strong> on the floor!',
+              viHtml: 'Điều chỉnh góc nhọn <span class="math-font font-bold text-indigo-700">B</span> và cạnh góc vuông <span class="math-font font-bold text-sky-700">c = AB</span> bên dưới (hoặc bấm nút <strong>Ví dụ mẫu B = 42&deg;, AB = 3 cm</strong>) để giải <span class="math-font font-bold">&Delta;ABC</span> trực tiếp và biến đổi <strong>Tam giác vuông 3D</strong> ở giữa sàn!',
+              speakEn: 'Adjust acute angle B and leg AB, or select the worked example preset B equals 42 degrees and AB equals 3 centimeters, to solve right triangle ABC and watch the 3D model update in real time.',
+              speakVi: 'Hãy điều chỉnh góc nhọn B và cạnh góc vuông AB, hoặc chọn ví dụ mẫu góc B bằng 42 độ, AB bằng 3 xăng-ti-mét để giải tam giác vuông ABC và quan sát mô hình 3D cập nhật trực tiếp.'
+            }
+          ],
+          showLab: true,
+          showQuiz: true
+        }
+      };
+
+      const QUIZ_QUESTIONS = [
+        {
+          qEn: '1. In right triangle ABC (∠A = 90°), leg b equals:',
+          qVi: '1. Trong tam giác ABC vuông tại A, cạnh góc vuông b bằng:',
+          options: [
+            { en: 'a · sin B', vi: 'a · sin B', correct: true },
+            { en: 'a · tan B', vi: 'a · tan B', correct: false },
+            { en: 'c · sin B', vi: 'c · sin B', correct: false }
+          ],
+          expEn: 'Correct! Leg b = Hypotenuse a × sin(opposite angle B) = a · sin B.',
+          expVi: 'Chính xác! Cạnh góc vuông b = Cạnh huyền a × sin(góc đối B) = a · sin B.'
+        },
+        {
+          qEn: '2. Which formula relates the two legs b and c in right triangle ABC (∠A = 90°)?',
+          qVi: '2. Công thức nào liên hệ hai cạnh góc vuông b và c (vuông tại A)?',
+          options: [
+            { en: 'b = c · cos B', vi: 'b = c · cos B', correct: false },
+            { en: 'b = c · tan B', vi: 'b = c · tan B', correct: true },
+            { en: 'b = c · sin C', vi: 'b = c · sin C', correct: false }
+          ],
+          expEn: 'Great! Each leg equals the other leg times tangent of the opposite angle: b = c · tan B.',
+          expVi: 'Tuyệt vời! Cạnh góc vuông này bằng cạnh góc vuông kia nhân tang góc đối: b = c · tan B.'
+        },
+        {
+          qEn: '3. In right triangle ABC (∠A = 90°) with B = 42° and AB = 3 cm, AC is approximately:',
+          qVi: '3. Cho tam giác ABC vuông tại A, góc B = 42°, AB = 3 cm. Độ dài cạnh AC xấp xỉ:',
+          options: [
+            { en: '4.04 cm', vi: '4,04 cm', correct: false },
+            { en: '2.23 cm', vi: '2,23 cm', correct: false },
+            { en: '2.70 cm', vi: '2,70 cm', correct: true }
+          ],
+          expEn: 'Spot on! AC = AB · tan B = 3 · tan 42° ≈ 2.70 cm.',
+          expVi: 'Chính xác! AC = AB · tan B = 3 · tan 42° ≈ 2,70 cm.'
+        }
+      ];
+
+      // =========================================================================
+      // 2. APPLICATION STATE & SAFE TEXT-TO-SPEECH ENGINE
+      // =========================================================================
+      const state = {
+        langMode: 'bi',        // 'en' | 'bi' | 'vi'
+        activeNodeId: 'core',  // 'core' | 'hyp' | 'legs' | 'solve' | 'vocab' | 'lab'
+        speechRate: 1.0,
+        autoRead: true,
+        drawerOpen: true,
+        angleBDeg: 42,         // Acute angle B in degrees (Worked Example default = 42°)
+        legC: 3.0,             // Leg c = AB in cm (Worked Example default = 3.0 cm)
+        showElevationBeam: true,
+        revealedCards: {},
+        vocabViewMode: 'deck', // 'deck' | 'grid'
+        currentVocabIdx: 0,
+        isDeckFlipped: false,
+        flippedGridCards: {},
+        quizAnswers: {}
+      };
+
+      let cachedVoices = [];
+      function loadVoices() {
+        if ('speechSynthesis' in window) {
+          cachedVoices = window.speechSynthesis.getVoices();
+        }
+      }
+      if ('speechSynthesis' in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const box = document.getElementById('toast-box');
+        if (!box) return;
+        box.textContent = msg;
+        box.classList.remove('opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          box.classList.add('opacity-0');
+        }, 2500);
+      }
+
+      function speakText(text, langCode) {
+        if (!('speechSynthesis' in window)) {
+          showToast('Trình duyệt của bạn không hỗ trợ đọc giọng nói.');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = langCode || 'en-US';
+          utter.rate = state.speechRate;
+          utter.pitch = 1.0;
+
+          if (cachedVoices.length === 0) {
+            cachedVoices = window.speechSynthesis.getVoices();
+          }
+          if (cachedVoices.length > 0) {
+            const prefix = (langCode || 'en').slice(0, 2).toLowerCase();
+            const matched =
+              cachedVoices.find(v => v.lang.toLowerCase() === (langCode || '').toLowerCase()) ||
+              cachedVoices.find(v => v.lang.toLowerCase().startsWith(prefix));
+            if (matched) utter.voice = matched;
+          }
+
+          const badge = document.getElementById('speaking-badge');
+          utter.onstart = () => {
+            if (badge) {
+              badge.classList.remove('hidden');
+              badge.classList.add('flex');
+            }
+          };
+          utter.onend = () => {
+            if (badge) {
+              badge.classList.add('hidden');
+              badge.classList.remove('flex');
+            }
+          };
+          utter.onerror = () => {
+            if (badge) {
+              badge.classList.add('hidden');
+              badge.classList.remove('flex');
+            }
+          };
+
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          showToast('Không thể phát âm thanh trên trình duyệt này.');
+        }
+      }
+
+      function speakCardById(cardId) {
+        const sec = LESSON_DATA[state.activeNodeId];
+        if (!sec || !sec.cards) return;
+        const card = sec.cards.find(c => c.id === cardId);
+        if (!card) return;
+        if (state.langMode === 'vi') {
+          speakText(card.speakVi, 'vi-VN');
+        } else {
+          speakText(card.speakEn, 'en-US');
+        }
+      }
+
+      function speakVocabItem(idx, includeExample) {
+        const item = LESSON_DATA.vocab.vocabList[idx];
+        if (!item) return;
+        if (includeExample) {
+          if (state.langMode === 'vi') {
+            speakText(`${item.en}. Nghĩa tiếng Việt: ${item.vi}. Ví dụ: ${item.exVi}`, 'vi-VN');
+          } else {
+            speakText(`${item.en}. Example: ${item.exEn}`, 'en-US');
+          }
+        } else {
+          speakText(item.en, 'en-US');
+        }
+      }
+
+      function readCurrentSection() {
+        const sec = LESSON_DATA[state.activeNodeId];
+        if (!sec) return;
+        if (state.activeNodeId === 'vocab') {
+          speakVocabItem(state.currentVocabIdx, true);
+          return;
+        }
+        const combined = sec.cards
+          .map(c => (state.langMode === 'vi' ? c.speakVi : c.speakEn))
+          .join(' ');
+        speakText(combined || (state.langMode === 'vi' ? sec.titleVi : sec.titleEn), state.langMode === 'vi' ? 'vi-VN' : 'en-US');
+      }
+
+      // =========================================================================
+      // 3. UI & DRAWER RENDERING (CLEAN DATA-ACTION DELEGATION)
+      // =========================================================================
+      function setLangMode(mode) {
+        state.langMode = mode;
+
+        ['en', 'bi', 'vi'].forEach(m => {
+          const btn = document.getElementById('btn-lang-' + m);
+          if (!btn) return;
+          if (m === mode) {
+            btn.className = 'lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow-sm';
+          } else {
+            btn.className = 'lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-900';
+          }
+        });
+
+        const titleEl = document.getElementById('header-title');
+        if (titleEl) {
+          titleEl.textContent =
+            mode === 'vi'
+              ? 'Bài 12: Một số hệ thức giữa cạnh, góc trong tam giác vuông (3D)'
+              : mode === 'bi'
+              ? 'Lesson 12: Side & Angle Relations • Bài 12: Hệ thức cạnh & góc'
+              : 'Lesson 12: Relationships Between Sides & Angles in a Right Triangle';
+        }
+
+        const readAllEl = document.getElementById('read-all-label');
+        if (readAllEl) readAllEl.textContent = mode === 'vi' ? 'Đọc tất cả' : 'Read All';
+
+        const resetEl = document.getElementById('btn-reset-label');
+        if (resetEl) resetEl.textContent = mode === 'vi' ? 'Góc nhìn 3D' : 'Reset View';
+
+        const autoEl = document.getElementById('autoread-label');
+        if (autoEl) {
+          autoEl.textContent = state.autoRead
+            ? mode === 'vi' ? 'Tự đọc: BẬT' : 'Auto: ON'
+            : mode === 'vi' ? 'Tự đọc: TẮT' : 'Auto: OFF';
+        }
+
+        const drawerToggleEl = document.getElementById('drawer-toggle-label');
+        if (drawerToggleEl) {
+          drawerToggleEl.textContent = state.drawerOpen
+            ? mode === 'vi' ? 'Ẩn bảng' : 'Hide Panel'
+            : mode === 'vi' ? 'Mở bảng' : 'Show Panel';
+        }
+
+        document.querySelectorAll('[data-en]').forEach(el => {
+          el.textContent = mode === 'vi' ? el.getAttribute('data-vi') : el.getAttribute('data-en');
+        });
+
+        update3DNodeBadges();
+        renderDrawer();
+      }
+
+      function toggleDrawer() {
+        state.drawerOpen = !state.drawerOpen;
+        const drawer = document.getElementById('study-drawer');
+        const label = document.getElementById('drawer-toggle-label');
+        if (drawer) {
+          drawer.style.transform = state.drawerOpen ? 'translateX(0)' : 'translateX(calc(100% + 1.5rem))';
+        }
+        if (label) {
+          label.textContent = state.drawerOpen
+            ? state.langMode === 'vi' ? 'Ẩn bảng' : 'Hide Panel'
+            : state.langMode === 'vi' ? 'Mở bảng' : 'Show Panel';
+        }
+      }
+
+      function renderDrawer() {
+        const sec = LESSON_DATA[state.activeNodeId] || LESSON_DATA.core;
+        const headerEl = document.getElementById('drawer-header');
+        const badgeEl = document.getElementById('drawer-badge');
+        const titleEl = document.getElementById('drawer-title');
+        const subEl = document.getElementById('drawer-subtitle');
+        const bodyEl = document.getElementById('drawer-content');
+
+        if (!headerEl || !bodyEl) return;
+
+        headerEl.className = `px-5 py-4 bg-gradient-to-r ${sec.headerGradient} text-white flex items-center justify-between gap-3 shrink-0`;
+        badgeEl.textContent = state.langMode === 'vi' ? sec.badgeVi : sec.badgeEn;
+        titleEl.textContent = state.langMode === 'vi' ? sec.titleVi : sec.titleEn;
+        subEl.textContent = state.langMode === 'vi' ? sec.titleEn : sec.titleVi;
+
+        let html = '';
+
+        // 1. Knowledge Cards
+        if (sec.cards && sec.cards.length > 0) {
+          sec.cards.forEach(card => {
+            const isRevealed = !!state.revealedCards[card.id];
+            html += `
+              <article class="bg-slate-50/95 hover:bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs transition-all">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+                    ${state.langMode === 'vi' ? card.tagVi : card.tagEn}
+                  </span>
+                  <div class="flex items-center gap-1.5">
+                    ${state.langMode === 'en' ? `
+                      <button type="button" data-action="toggle-card-trans" data-card-id="${card.id}" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition">
+                        🇻🇳 ${isRevealed ? 'Ẩn dịch' : 'Dịch sang Tiếng Việt'}
+                      </button>
+                    ` : ''}
+                    <button type="button" data-action="speak-card" data-card-id="${card.id}" class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-[11px] font-bold shadow-2xs transition">
+                      <span>🔊</span>
+                      <span>${state.langMode === 'vi' ? 'Đọc' : 'Listen'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                ${state.langMode === 'vi' ? `
+                  <div class="text-sm text-slate-800 leading-relaxed">${card.viHtml}</div>
+                ` : `
+                  <div class="text-sm text-slate-800 leading-relaxed">${card.enHtml}</div>
+                `}
+
+                ${(state.langMode === 'bi' || (state.langMode === 'en' && isRevealed)) ? `
+                  <div class="mt-2.5 pt-2.5 border-t border-dashed border-slate-200 text-[13px] text-slate-600 leading-relaxed bg-amber-50/45 rounded-xl px-3 py-2">
+                    <span class="text-[10px] font-extrabold uppercase text-amber-700 mr-1">🇻🇳 Tiếng Việt:</span>
+                    ${card.viHtml}
+                  </div>
+                ` : ''}
+              </article>
+            `;
+          });
+        }
+
+        // 2. Interactive IPA Vocabulary Flashcards (Section 4)
+        if (sec.vocabList) {
+          const list = sec.vocabList;
+          const v = list[state.currentVocabIdx];
+
+          html += `
+            <div class="bg-white rounded-2xl border border-purple-200 p-4 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-purple-950 flex items-center gap-1.5">
+                    <span>🃏</span>
+                    <span>${state.langMode === 'vi' ? 'Thẻ Từ Vựng Toán Tiếng Anh (IPA + Đọc)' : 'Interactive IPA Vocabulary Flashcards'}</span>
+                  </h3>
+                  <p class="text-[11px] text-slate-500">
+                    ${state.langMode === 'vi' ? 'Bấm 🔊 để nghe phát âm • Bấm vào thẻ để lật xem nghĩa & ví dụ' : 'Tap 🔊 to hear pronunciation • Tap card to flip for Vietnamese & example'}
+                  </p>
+                </div>
+                <div class="flex items-center bg-purple-50 p-1 rounded-xl border border-purple-200/80">
+                  <button type="button" data-action="vocab-mode" data-mode="deck" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${state.vocabViewMode === 'deck' ? 'bg-purple-600 text-white shadow-xs' : 'text-purple-800 hover:bg-purple-100'}">
+                    🃏 ${state.langMode === 'vi' ? 'Lật từng thẻ' : 'Flip Deck'}
+                  </button>
+                  <button type="button" data-action="vocab-mode" data-mode="grid" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${state.vocabViewMode === 'grid' ? 'bg-purple-600 text-white shadow-xs' : 'text-purple-800 hover:bg-purple-100'}">
+                    🗂️ ${state.langMode === 'vi' ? 'Cả 8 thẻ' : 'All 8 Cards'}
+                  </button>
+                </div>
+              </div>
+
+              ${state.vocabViewMode === 'deck' ? `
+                <!-- Single Large 3D Flip Flashcard -->
+                <div class="flashcard-scene">
+                  <div id="active-flashcard" class="flashcard-card ${state.isDeckFlipped ? 'is-flipped' : ''}">
+                    <!-- FRONT FACE -->
+                    <div data-action="flip-deck-card" class="flashcard-face cursor-pointer bg-gradient-to-br ${v.gradient} text-white p-5 shadow-lg border border-white/25">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider bg-black/20 px-2.5 py-1 rounded-full">
+                          Card ${v.num} / ${list.length} • EN + IPA
+                        </span>
+                        <button type="button" data-action="speak-vocab" data-idx="${state.currentVocabIdx}" data-full="0" class="flex items-center gap-1.5 bg-white text-slate-900 hover:bg-amber-100 active:scale-95 px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-md transition">
+                          <span>🔊</span>
+                          <span>${state.langMode === 'vi' ? 'Đọc từ' : 'Pronounce'}</span>
+                        </button>
+                      </div>
+
+                      <div class="my-auto text-center py-2">
+                        <div class="text-xl sm:text-2xl font-extrabold tracking-tight drop-shadow-xs">
+                          ${v.en}
+                        </div>
+                        <div class="mt-2 inline-block font-mono text-xs sm:text-sm bg-black/25 px-3.5 py-1 rounded-xl text-amber-200 border border-white/15">
+                          ${v.ipa}
+                        </div>
+                        ${state.langMode === 'bi' ? `
+                          <div class="mt-2 text-xs font-semibold text-white/95">
+                            (${v.vi})
+                          </div>
+                        ` : ''}
+                      </div>
+
+                      <div class="flex items-center justify-between text-[11px] text-white/90 pt-2 border-t border-white/20">
+                        <span>👆 ${state.langMode === 'vi' ? 'Chạm vào thẻ để lật mặt sau' : 'Click card to flip for Vietnamese & formula'}</span>
+                        <span class="font-bold">↻ Flip</span>
+                      </div>
+                    </div>
+
+                    <!-- BACK FACE -->
+                    <div data-action="flip-deck-card" class="flashcard-face flashcard-back cursor-pointer bg-slate-900 text-white p-5 shadow-lg border-2 border-purple-400">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider bg-purple-600/70 text-purple-100 px-2.5 py-1 rounded-full border border-purple-400/40">
+                          🇻🇳 ${state.langMode === 'vi' ? 'Nghĩa & Ví dụ' : 'Meaning & Example'}
+                        </span>
+                        <button type="button" data-action="speak-vocab" data-idx="${state.currentVocabIdx}" data-full="1" class="flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 active:scale-95 px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-md transition">
+                          <span>🔊</span>
+                          <span>${state.langMode === 'vi' ? 'Đọc ví dụ' : 'Read Example'}</span>
+                        </button>
+                      </div>
+
+                      <div class="my-auto space-y-2 text-center py-1">
+                        <div class="text-lg sm:text-xl font-extrabold text-amber-300">
+                          ${v.vi}
+                        </div>
+                        <div class="text-xs font-mono text-slate-300">
+                          ${v.en} &bull; ${v.ipa}
+                        </div>
+                        <div class="bg-white/10 rounded-xl py-1.5 px-3 font-mono text-xs sm:text-sm text-emerald-300 font-bold border border-white/10">
+                          ${v.formulaHtml}
+                        </div>
+                        <div class="text-xs text-slate-200 leading-snug bg-black/35 rounded-xl p-2">
+                          <p class="font-semibold text-white">“${v.exEn}”</p>
+                          <p class="text-slate-400 mt-0.5">${v.exVi}</p>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1.5 border-t border-white/15">
+                        <span>👆 ${state.langMode === 'vi' ? 'Chạm để lật lại mặt trước' : 'Click to flip back'}</span>
+                        <span class="font-bold text-purple-300">↺ Front</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Deck Controls -->
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <button type="button" data-action="prev-vocab" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition active:scale-95">
+                    &larr; ${state.langMode === 'vi' ? 'Trước' : 'Prev'}
+                  </button>
+                  <div class="flex items-center gap-1 flex-wrap justify-center">
+                    ${list.map((item, idx) => `
+                      <button type="button" data-action="select-vocab" data-idx="${idx}" class="w-6 h-6 rounded-lg text-[11px] font-extrabold transition ${idx === state.currentVocabIdx ? 'bg-purple-600 text-white scale-110 shadow-xs' : 'bg-slate-100 hover:bg-purple-100 text-slate-600'}">
+                        ${item.num}
+                      </button>
+                    `).join('')}
+                  </div>
+                  <button type="button" data-action="next-vocab" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold shadow-xs transition active:scale-95">
+                    ${state.langMode === 'vi' ? 'Tiếp' : 'Next'} &rarr;
+                  </button>
+                </div>
+              ` : `
+                <!-- All 8 Mini Flippable Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${list.map((item, idx) => {
+                    const isFlipped = !!state.flippedGridCards[idx];
+                    return `
+                      <div data-action="flip-grid-card" data-idx="${idx}" class="cursor-pointer rounded-2xl p-3 border transition-all shadow-2xs hover:shadow-md ${isFlipped ? 'bg-slate-900 text-white border-purple-400' : 'bg-slate-50/90 hover:bg-purple-50/70 text-slate-900 border-slate-200'}">
+                        <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                          <span class="w-5 h-5 rounded-full ${item.badgeBg} text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                            ${item.num}
+                          </span>
+                          <div class="flex items-center gap-1">
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isFlipped ? 'bg-purple-600 text-white' : 'bg-slate-200/80 text-slate-600'}">
+                              ${isFlipped ? 'VI' : 'EN/IPA'}
+                            </span>
+                            <button type="button" data-action="speak-vocab" data-idx="${idx}" data-full="0" class="w-7 h-7 rounded-lg ${isFlipped ? 'bg-amber-400 text-slate-950' : 'bg-white border border-slate-200 text-indigo-700 hover:bg-indigo-600 hover:text-white'} flex items-center justify-center text-xs shadow-2xs transition" title="Pronounce">
+                              🔊
+                            </button>
+                          </div>
+                        </div>
+
+                        ${!isFlipped ? `
+                          <div>
+                            <div class="font-extrabold text-sm text-slate-900 leading-snug">${item.en}</div>
+                            <div class="text-[11px] font-mono text-purple-700 mt-0.5">${item.ipa}</div>
+                            <div class="mt-2 pt-1.5 border-t border-slate-200/80 flex items-center justify-between text-[11px]">
+                              <span class="font-semibold text-slate-600">${state.langMode === 'en' ? 'Tap to flip' : item.vi}</span>
+                              <span class="text-purple-600 font-bold">↻</span>
+                            </div>
+                          </div>
+                        ` : `
+                          <div>
+                            <div class="font-extrabold text-sm text-amber-300 leading-snug">${item.vi}</div>
+                            <div class="text-[11px] font-mono text-emerald-300 mt-1">${item.formulaHtml}</div>
+                            <div class="text-[10px] text-slate-300 mt-1 leading-tight">${state.langMode === 'vi' ? item.exVi : item.exEn}</div>
+                          </div>
+                        `}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          `;
+        }
+
+        // 3. Interactive 3D Right Triangle ABC Solver & Sightline Simulator
+        if (sec.showLab) {
+          const B = state.angleBDeg;
+          const C = 90 - B;
+          const radB = (B * Math.PI) / 180;
+          const cVal = state.legC; // AB = c
+          const bVal = cVal * Math.tan(radB); // AC = b = c * tan(B)
+          const aVal = cVal / Math.cos(radB); // BC = a = c / cos(B)
+
+          html += `
+            <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-4 shadow-lg border border-indigo-500/30 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                  📐 ${state.langMode === 'vi' ? 'Giải Tam Giác Vuông ABC 3D' : 'Interactive 3D Right Triangle Solver'}
+                </span>
+                <button type="button" data-action="toggle-sightline" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${state.showElevationBeam ? 'bg-emerald-500 text-slate-950 shadow-xs' : 'bg-white/15 text-slate-200'}">
+                  👁️ ${state.showElevationBeam
+                    ? (state.langMode === 'vi' ? 'Tia ngắm Nâng/Hạ: BẬT' : 'Elevation/Depression Beam: ON')
+                    : (state.langMode === 'vi' ? 'Tia ngắm Nâng/Hạ: TẮT' : 'Elevation/Depression Beam: OFF')}
+                </button>
+              </div>
+
+              <!-- Legend for 3D Triangle Sides -->
+              <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] bg-white/10 rounded-xl px-3 py-2">
+                <span class="flex items-center gap-1 font-bold text-amber-300">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                  ${state.langMode === 'vi' ? 'Vàng: Huyền BC = a' : 'Gold: Hypotenuse a'}
+                </span>
+                <span class="flex items-center gap-1 font-bold text-rose-300">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+                  ${state.langMode === 'vi' ? 'Đỏ: Cạnh AC = b' : 'Red: Leg b (AC)'}
+                </span>
+                <span class="flex items-center gap-1 font-bold text-sky-300">
+                  <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
+                  ${state.langMode === 'vi' ? 'Xanh: Cạnh AB = c' : 'Blue: Leg c (AB)'}
+                </span>
+              </div>
+
+              <!-- Presets Row -->
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-action="preset-tri" data-b="42" data-c="3" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-extrabold transition ${B === 42 && Math.abs(cVal - 3) < 0.05 ? 'bg-emerald-400 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-emerald-300 border border-emerald-400/30'}">
+                    ★ Ex: B=42°, AB=3
+                  </button>
+                  <button type="button" data-action="preset-tri" data-b="30" data-c="4" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-extrabold transition ${B === 30 && Math.abs(cVal - 4) < 0.05 ? 'bg-amber-400 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
+                    B=30°, AB=4
+                  </button>
+                  <button type="button" data-action="preset-tri" data-b="45" data-c="3" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-extrabold transition ${B === 45 && Math.abs(cVal - 3) < 0.05 ? 'bg-amber-400 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
+                    B=45°, AB=3
+                  </button>
+                  <button type="button" data-action="preset-tri" data-b="60" data-c="2.5" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-extrabold transition ${B === 60 && Math.abs(cVal - 2.5) < 0.05 ? 'bg-amber-400 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-slate-200'}">
+                    B=60°, AB=2.5
+                  </button>
+                </div>
+                <button type="button" data-action="speak-lab-solver" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold shrink-0">🔊 Read</button>
+              </div>
+
+              <!-- Sliders for Angle B & Leg AB = c -->
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-white/10 rounded-xl p-2.5">
+                  <div class="flex items-center justify-between text-xs font-bold mb-1">
+                    <span>${state.langMode === 'vi' ? 'Góc nhọn B:' : 'Angle B:'}</span>
+                    <span class="math-font text-amber-300">B = ${B}&deg; (C = ${C}&deg;)</span>
+                  </div>
+                  <input type="range" id="slider-angle-b" min="15" max="75" step="1" value="${B}" class="w-full accent-amber-400 cursor-pointer" />
+                </div>
+
+                <div class="bg-white/10 rounded-xl p-2.5">
+                  <div class="flex items-center justify-between text-xs font-bold mb-1">
+                    <span>${state.langMode === 'vi' ? 'Cạnh góc vuông AB = c:' : 'Leg AB = c:'}</span>
+                    <span class="math-font text-sky-300">${cVal.toFixed(1)} cm</span>
+                  </div>
+                  <input type="range" id="slider-leg-c" min="1.5" max="6" step="0.5" value="${cVal}" class="w-full accent-sky-400 cursor-pointer" />
+                </div>
+              </div>
+
+              <!-- Solved Triangle Results & Formula Verification -->
+              <div class="bg-black/35 rounded-xl p-3 border border-white/10 space-y-2 math-font text-xs">
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <div class="bg-white/5 rounded-lg p-2 border border-emerald-400/25">
+                    <span class="text-slate-400 text-[10px]">Angle C = 90&deg;-B</span>
+                    <div class="font-extrabold text-emerald-300 text-sm mt-0.5">${C}&deg;</div>
+                  </div>
+                  <div class="bg-white/5 rounded-lg p-2 border border-rose-400/25">
+                    <span class="text-slate-400 text-[10px]">Leg b = AC</span>
+                    <div class="font-extrabold text-rose-300 text-sm mt-0.5">${bVal.toFixed(2)} cm</div>
+                  </div>
+                  <div class="bg-white/5 rounded-lg p-2 border border-amber-400/25">
+                    <span class="text-slate-400 text-[10px]">Hyp a = BC</span>
+                    <div class="font-extrabold text-amber-300 text-sm mt-0.5">${aVal.toFixed(2)} cm</div>
+                  </div>
+                </div>
+
+                <div class="text-[11px] text-slate-300 leading-relaxed pt-1 border-t border-white/10">
+                  <div>&bull; <span class="text-rose-300 font-bold">b</span> = a&middot;sin(${B}&deg;) = ${aVal.toFixed(2)} &times; ${Math.sin(radB).toFixed(3)} = <span class="text-white font-bold">${bVal.toFixed(2)} cm</span> (= c&middot;tan ${B}&deg;)</div>
+                  <div>&bull; <span class="text-sky-300 font-bold">c</span> = a&middot;cos(${B}&deg;) = ${aVal.toFixed(2)} &times; ${Math.cos(radB).toFixed(3)} = <span class="text-white font-bold">${cVal.toFixed(2)} cm</span> (= b&middot;cot ${B}&deg;)</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // 4. Quick Check Practice Quiz
+        if (sec.showQuiz) {
+          html += `
+            <div class="bg-amber-50/90 rounded-2xl border border-amber-200 p-4 shadow-xs">
+              <h3 class="text-sm font-extrabold text-amber-900 mb-2.5 flex items-center gap-1.5">
+                <span>🎯</span>
+                <span>${state.langMode === 'vi' ? 'Kiểm tra nhanh (Quick Check)' : 'Quick Check Practice'}</span>
+              </h3>
+              <div class="space-y-3">
+                ${QUIZ_QUESTIONS.map((q, qIdx) => {
+                  const ans = state.quizAnswers[qIdx];
+                  return `
+                    <div class="bg-white rounded-xl p-3 border border-amber-100">
+                      <p class="text-xs font-bold text-slate-800 mb-2">
+                        ${state.langMode === 'vi' ? q.qVi : (state.langMode === 'bi' ? `${q.qEn} <span class="text-slate-500 font-normal">(${q.qVi})</span>` : q.qEn)}
+                      </p>
+                      <div class="grid grid-cols-3 gap-1.5">
+                        ${q.options.map((opt, oIdx) => {
+                          let btnCls = 'px-2 py-1.5 rounded-lg border border-slate-200 hover:border-indigo-400 text-xs font-bold text-slate-700 bg-slate-50 transition';
+                          if (ans && ans.chosenIdx === oIdx) {
+                            btnCls = ans.isCorrect
+                              ? 'px-2 py-1.5 rounded-lg border border-emerald-600 text-xs font-bold text-white bg-emerald-500 transition'
+                              : 'px-2 py-1.5 rounded-lg border border-rose-600 text-xs font-bold text-white bg-rose-500 transition';
+                          }
+                          return `
+                            <button type="button" data-action="answer-quiz" data-q="${qIdx}" data-o="${oIdx}" class="${btnCls}">
+                              ${state.langMode === 'vi' ? opt.vi : opt.en}
+                            </button>
+                          `;
+                        }).join('')}
+                      </div>
+                      ${ans ? `
+                        <p class="mt-2 text-[11px] font-semibold ${ans.isCorrect ? 'text-emerald-700' : 'text-rose-600'}">
+                          ${ans.isCorrect
+                            ? (state.langMode === 'vi' ? q.expVi : q.expEn)
+                            : (state.langMode === 'vi' ? 'Chưa đúng, hãy thử chọn đáp án khác nhé!' : 'Not quite! Try another option.')}
+                        </p>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        bodyEl.innerHTML = html;
+
+        // Bind Range Sliders cleanly after DOM injection
+        const sliderB = document.getElementById('slider-angle-b');
+        if (sliderB) {
+          sliderB.addEventListener('input', (e) => {
+            state.angleBDeg = parseInt(e.target.value, 10);
+            rebuild3DRightTriangle();
+            renderDrawer();
+          });
+        }
+        const sliderC = document.getElementById('slider-leg-c');
+        if (sliderC) {
+          sliderC.addEventListener('input', (e) => {
+            state.legC = parseFloat(e.target.value);
+            rebuild3DRightTriangle();
+            renderDrawer();
+          });
+        }
+      }
+
+      // =========================================================================
+      // 4. THREE.JS 3D SCENE (4 ISLANDS + 8 VOCAB PLAQUES + 3D TRIANGLE & SIGHTLINE)
+      // =========================================================================
+      let scene, camera, renderer, controls, raycaster, mouse;
+      let interactiveMeshes = [];
+      let nodeGroups = {};
+      let badgeElements = {};
+      let vocab3DPlaques = [];
+      let triangle3DGroup = null;
+      let cameraTargetPos = new THREE.Vector3(-2.4, 4.9, 12.4);
+      let controlsTargetPos = new THREE.Vector3(1.4, 0, 0);
+      let isCameraTransitioning = false;
+
+      const NODE_CONFIGS = [
+        {
+          id: 'core',
+          pos: new THREE.Vector3(0, 0.55, 0),
+          camOffset: new THREE.Vector3(-2.4, 4.9, 12.4),
+          color: 0x4f46e5,
+          badgeColor: 'bg-indigo-600 text-white border-indigo-200',
+          labelEn: 'LESSON 12: SIDE & ANGLE RELATIONS',
+          labelVi: 'BÀI 12: HỆ THỨC CẠNH & GÓC'
+        },
+        {
+          id: 'hyp',
+          pos: new THREE.Vector3(-4.5, 1.45, -2.1),
+          camOffset: new THREE.Vector3(-5.2, 3.4, 4.4),
+          color: 0xf97316,
+          badgeColor: 'bg-orange-500 text-white border-orange-200',
+          labelEn: '1. Hypotenuse & Legs (b = a·sin B)',
+          labelVi: '1. Cạnh huyền & Cạnh góc vuông'
+        },
+        {
+          id: 'legs',
+          pos: new THREE.Vector3(-3.9, -0.55, 3.4),
+          camOffset: new THREE.Vector3(-4.8, 1.9, 8.9),
+          color: 0x0ea5e9,
+          badgeColor: 'bg-sky-600 text-white border-sky-200',
+          labelEn: '2. Two Legs (b = c·tan B)',
+          labelVi: '2. Hai cạnh góc vuông'
+        },
+        {
+          id: 'solve',
+          pos: new THREE.Vector3(3.7, -0.5, 3.2),
+          camOffset: new THREE.Vector3(2.8, 1.9, 8.7),
+          color: 0x10b981,
+          badgeColor: 'bg-emerald-600 text-white border-emerald-200',
+          labelEn: '3. Solving Triangle & Apps',
+          labelVi: '3. Giải tam giác & Ứng dụng'
+        },
+        {
+          id: 'vocab',
+          pos: new THREE.Vector3(3.9, 1.55, -2.3),
+          camOffset: new THREE.Vector3(3.0, 3.6, 4.1),
+          color: 0x9333ea,
+          badgeColor: 'bg-purple-600 text-white border-purple-200',
+          labelEn: '4. Vocab Flashcards',
+          labelVi: '4. Thẻ Từ Vựng IPA'
+        }
+      ];
+
+      function drawRoundedRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function fitCanvasText(ctx, text, maxWidth, startFontSize, fontFamily, fontWeight) {
+        let size = startFontSize;
+        while (size > 16) {
+          ctx.font = `${fontWeight} ${size}px ${fontFamily}`;
+          if (ctx.measureText(text).width <= maxWidth) break;
+          size -= 2;
+        }
+        return size;
+      }
+
+      function createCubeFaceTexture(mainText, subText, bgColor, accentColor) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = bgColor;
+        drawRoundedRectPath(ctx, 16, 16, 480, 480, 64);
+        ctx.fill();
+
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = accentColor;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        fitCanvasText(ctx, mainText, 410, 88, '"JetBrains Mono", monospace', 'bold');
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(mainText, 256, 215);
+
+        ctx.fillStyle = accentColor;
+        fitCanvasText(ctx, subText, 410, 36, '"Inter", sans-serif', 'bold');
+        ctx.fillText(subText, 256, 355);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function createVocabPlaqueTexture(item, isHighlighted) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 280;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = isHighlighted ? '#fef9c3' : '#ffffff';
+        drawRoundedRectPath(ctx, 10, 10, 492, 260, 36);
+        ctx.fill();
+
+        ctx.lineWidth = isHighlighted ? 14 : 8;
+        ctx.strokeStyle = isHighlighted ? '#d97706' : '#9333ea';
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // English term (auto-fitted)
+        ctx.fillStyle = '#1e1b4b';
+        fitCanvasText(ctx, item.en, 450, 38, '"Inter", sans-serif', 'bold');
+        ctx.fillText(item.en, 256, 84);
+
+        // IPA phonetic (auto-fitted)
+        ctx.fillStyle = '#7e22ce';
+        fitCanvasText(ctx, item.ipa, 450, 26, '"JetBrains Mono", monospace', 'bold');
+        ctx.fillText(item.ipa, 256, 146);
+
+        // Vietnamese meaning
+        ctx.fillStyle = '#334155';
+        fitCanvasText(ctx, item.vi, 450, 28, '"Inter", sans-serif', '600');
+        ctx.fillText(item.vi, 256, 208);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function init3D() {
+        if (typeof THREE === 'undefined') {
+          showToast('Không thể tải thư viện 3D. Vui lòng kiểm tra kết nối mạng.');
+          return;
+        }
+
+        const container = document.getElementById('canvas-container');
+        scene = new THREE.Scene();
+
+        camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.copy(cameraTargetPos);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        container.appendChild(renderer.domElement);
+
+        if (typeof THREE.OrbitControls !== 'undefined') {
+          controls = new THREE.OrbitControls(camera, renderer.domElement);
+          controls.enableDamping = true;
+          controls.dampingFactor = 0.06;
+          controls.target.copy(controlsTargetPos);
+          controls.minDistance = 4.5;
+          controls.maxDistance = 22;
+          controls.addEventListener('start', () => {
+            isCameraTransitioning = false;
+          });
+        }
+
+        // Lights
+        scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        dirLight.position.set(8, 14, 10);
+        scene.add(dirLight);
+
+        const pointLight = new THREE.PointLight(0x818cf8, 0.65, 25);
+        pointLight.position.set(0, 4, 0);
+        scene.add(pointLight);
+
+        // Floor Grid
+        const gridHelper = new THREE.GridHelper(22, 22, 0xcbd5e1, 0xe2e8f0);
+        gridHelper.position.y = -2.45;
+        scene.add(gridHelper);
+
+        build3DNodes();
+        build3DRightTriangle();
+        build3DNodeBadges();
+
+        raycaster = new THREE.Raycaster();
+        mouse = new THREE.Vector2();
+
+        renderer.domElement.addEventListener('pointerdown', onCanvasPointerDown);
+        window.addEventListener('resize', onWindowResize);
+      }
+
+      function build3DNodes() {
+        NODE_CONFIGS.forEach(cfg => {
+          const group = new THREE.Group();
+          group.position.copy(cfg.pos);
+          group.userData.baseY = cfg.pos.y;
+
+          if (cfg.id === 'core') {
+            const tex = createCubeFaceTexture('b=a·sinB', 'LESSON 12', '#ffffff', '#4f46e5');
+            const mesh = new THREE.Mesh(
+              new THREE.BoxGeometry(1.8, 1.8, 1.8),
+              new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25, metalness: 0.08 })
+            );
+            mesh.userData = { nodeId: cfg.id };
+            group.add(mesh);
+            interactiveMeshes.push(mesh);
+
+            const ring1 = new THREE.Mesh(
+              new THREE.TorusGeometry(1.7, 0.05, 16, 64),
+              new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3 })
+            );
+            ring1.rotation.x = Math.PI / 3;
+            group.add(ring1);
+
+            const ring2 = new THREE.Mesh(
+              new THREE.TorusGeometry(1.9, 0.04, 16, 64),
+              new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.3 })
+            );
+            ring2.rotation.y = Math.PI / 4;
+            group.add(ring2);
+
+            group.userData.rings = [ring1, ring2];
+          } else {
+            // Platform Island
+            const island = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.15, 0.9, 0.32, 32),
+              new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.3, metalness: 0.12 })
+            );
+            island.userData = { nodeId: cfg.id };
+            group.add(island);
+            interactiveMeshes.push(island);
+
+            // Floating Symbol Emblem
+            let sym = 'a·sinB';
+            let sub = 'HYP-LEG';
+            if (cfg.id === 'legs') { sym = 'c·tanB'; sub = 'TWO LEGS'; }
+            if (cfg.id === 'solve') { sym = '42° 48°'; sub = 'SOLVE Δ'; }
+            if (cfg.id === 'vocab') { sym = 'IPA'; sub = 'VOCAB'; }
+
+            const hexStr = '#' + cfg.color.toString(16).padStart(6, '0');
+            const emblemTex = createCubeFaceTexture(sym, sub, '#ffffff', hexStr);
+            const emblem = new THREE.Mesh(
+              new THREE.BoxGeometry(1.05, 1.05, 1.05),
+              new THREE.MeshStandardMaterial({ map: emblemTex, roughness: 0.25 })
+            );
+            emblem.position.y = 1.02;
+            emblem.userData = { nodeId: cfg.id };
+            group.add(emblem);
+            interactiveMeshes.push(emblem);
+            group.userData.emblem = emblem;
+
+            // Connection beam to central core
+            const beamGeo = new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(0, 0.55, 0),
+              cfg.pos
+            ]);
+            const beamMat = new THREE.LineBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.55 });
+            scene.add(new THREE.Line(beamGeo, beamMat));
+
+            // 8 Orbiting 3D Vocabulary Flashcards around Purple Island
+            if (cfg.id === 'vocab') {
+              build3DVocabPlaques(group);
+            }
+          }
+
+          scene.add(group);
+          nodeGroups[cfg.id] = group;
+        });
+      }
+
+      function build3DVocabPlaques(vocabGroup) {
+        vocab3DPlaques = [];
+        const list = LESSON_DATA.vocab.vocabList;
+        const radius = 2.08;
+
+        list.forEach((item, idx) => {
+          const angle = (idx / list.length) * Math.PI * 2;
+          const tex = createVocabPlaqueTexture(item, idx === state.currentVocabIdx);
+          const plaque = new THREE.Mesh(
+            new THREE.BoxGeometry(1.18, 0.65, 0.08),
+            new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25, metalness: 0.05 })
+          );
+          const baseY = 0.72 + (idx % 2) * 0.45;
+          plaque.position.set(Math.cos(angle) * radius, baseY, Math.sin(angle) * radius);
+          plaque.userData = {
+            nodeId: 'vocab',
+            vocabIdx: idx,
+            orbitAngle: angle,
+            orbitRadius: radius,
+            baseY: baseY
+          };
+          vocabGroup.add(plaque);
+          interactiveMeshes.push(plaque);
+          vocab3DPlaques.push(plaque);
+        });
+      }
+
+      function highlight3DVocabPlaque(selectedIdx) {
+        const list = LESSON_DATA.vocab.vocabList;
+        vocab3DPlaques.forEach((plaque, idx) => {
+          const isSel = idx === selectedIdx;
+          if (plaque.material.map) plaque.material.map.dispose();
+          plaque.material.map = createVocabPlaqueTexture(list[idx], isSel);
+          plaque.material.needsUpdate = true;
+          const s = isSel ? 1.24 : 1.0;
+          plaque.scale.set(s, s, s);
+        });
+      }
+
+      // Helper to create a 3D cylinder strut between two 3D points
+      function createStrutBetween(p1, p2, radius, colorHex) {
+        const dir = new THREE.Vector3().subVectors(p2, p1);
+        const len = dir.length();
+        const geo = new THREE.CylinderGeometry(radius, radius, len, 16);
+        const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.1 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.copy(p1).addScaledVector(dir, 0.5);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+        return mesh;
+      }
+
+      function build3DRightTriangle() {
+        triangle3DGroup = new THREE.Group();
+        triangle3DGroup.position.set(0, -2.38, 0.5);
+        scene.add(triangle3DGroup);
+        rebuild3DRightTriangle();
+      }
+
+      function rebuild3DRightTriangle() {
+        if (!triangle3DGroup) return;
+        while (triangle3DGroup.children.length > 0) {
+          const child = triangle3DGroup.children[0];
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) child.material.dispose();
+          triangle3DGroup.remove(child);
+        }
+
+        const radB = (state.angleBDeg * Math.PI) / 180;
+        const scaleFactor = 0.65; // 3.0 cm -> 1.95 3D units
+        const cLen = state.legC * scaleFactor;
+        const bLen = cLen * Math.tan(radB);
+
+        // Center horizontally around X = 0
+        const startX = -cLen * 0.5;
+        const pB = new THREE.Vector3(startX, 0.08, 0);               // Vertex B (bottom-left acute angle B)
+        const pA = new THREE.Vector3(startX + cLen, 0.08, 0);        // Vertex A (bottom-right 90° right angle)
+        const pC = new THREE.Vector3(startX + cLen, 0.08 + bLen, 0); // Vertex C (top-right acute angle C)
+
+        // 1. Translucent Triangle Plate
+        const triShape = new THREE.Shape();
+        triShape.moveTo(pB.x, pB.y);
+        triShape.lineTo(pA.x, pA.y);
+        triShape.lineTo(pC.x, pC.y);
+        triShape.closePath();
+
+        const extrudeGeo = new THREE.ExtrudeGeometry(triShape, { depth: 0.12, bevelEnabled: false });
+        const fillMat = new THREE.MeshStandardMaterial({
+          color: 0x6366f1,
+          transparent: true,
+          opacity: 0.22,
+          roughness: 0.4
+        });
+        const fillMesh = new THREE.Mesh(extrudeGeo, fillMat);
+        fillMesh.position.z = -0.06;
+        triangle3DGroup.add(fillMesh);
+
+        // 2. Color-coded 3D Side Struts:
+        // Blue = Leg AB = c (pB -> pA)
+        triangle3DGroup.add(createStrutBetween(pB, pA, 0.065, 0x0284c7));
+        // Red = Leg AC = b (pA -> pC)
+        triangle3DGroup.add(createStrutBetween(pA, pC, 0.065, 0xe11d48));
+        // Gold = Hypotenuse BC = a (pB -> pC)
+        triangle3DGroup.add(createStrutBetween(pB, pC, 0.065, 0xf59e0b));
+
+        // 3. Right-angle square marker at Vertex A
+        const m = 0.26;
+        const r1 = new THREE.Vector3(pA.x - m, pA.y, 0);
+        const r2 = new THREE.Vector3(pA.x - m, pA.y + m, 0);
+        const r3 = new THREE.Vector3(pA.x, pA.y + m, 0);
+        triangle3DGroup.add(createStrutBetween(r1, r2, 0.025, 0x334155));
+        triangle3DGroup.add(createStrutBetween(r2, r3, 0.025, 0x334155));
+
+        // 4. Angle B arc sector at Vertex B (Angle of Elevation)
+        const arcBGeo = new THREE.CircleGeometry(0.48, 24, 0, radB);
+        const arcBMat = new THREE.MeshBasicMaterial({
+          color: 0xf97316,
+          transparent: true,
+          opacity: 0.65,
+          side: THREE.DoubleSide
+        });
+        const arcBMesh = new THREE.Mesh(arcBGeo, arcBMat);
+        arcBMesh.position.set(pB.x, pB.y, 0.07);
+        triangle3DGroup.add(arcBMesh);
+
+        // 5. Optional Upper Horizontal Sightline for Angle of Depression at Vertex C
+        if (state.showElevationBeam) {
+          const pHorizLeft = new THREE.Vector3(pB.x, pC.y, 0);
+          triangle3DGroup.add(createStrutBetween(pHorizLeft, pC, 0.022, 0x10b981));
+
+          // Angle of depression sector at Vertex C (between horizontal left and hypotenuse BC)
+          const arcCGeo = new THREE.CircleGeometry(0.42, 24, Math.PI, radB);
+          const arcCMat = new THREE.MeshBasicMaterial({
+            color: 0x10b981,
+            transparent: true,
+            opacity: 0.55,
+            side: THREE.DoubleSide
+          });
+          const arcCMesh = new THREE.Mesh(arcCGeo, arcCMat);
+          arcCMesh.position.set(pC.x, pC.y, 0.07);
+          triangle3DGroup.add(arcCMesh);
+        }
+      }
+
+      function build3DNodeBadges() {
+        const layer = document.getElementById('labels-layer');
+        if (!layer) return;
+        layer.innerHTML = '';
+        badgeElements = {};
+
+        NODE_CONFIGS.forEach(cfg => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `node-badge px-3 py-1 rounded-full text-xs font-extrabold shadow-md border-2 ${cfg.badgeColor} whitespace-nowrap`;
+          btn.setAttribute('data-action', 'focus-node');
+          btn.setAttribute('data-node', cfg.id);
+          layer.appendChild(btn);
+          badgeElements[cfg.id] = btn;
+        });
+        update3DNodeBadges();
+      }
+
+      function update3DNodeBadges() {
+        NODE_CONFIGS.forEach(cfg => {
+          const el = badgeElements[cfg.id];
+          if (!el) return;
+          el.textContent = state.langMode === 'vi' ? cfg.labelVi : cfg.labelEn;
+        });
+      }
+
+      function focusNode(nodeId) {
+        state.activeNodeId = nodeId;
+        const targetNodeForCamera = nodeId === 'lab' ? 'core' : nodeId;
+        const cfg = NODE_CONFIGS.find(c => c.id === targetNodeForCamera);
+
+        if (cfg) {
+          cameraTargetPos.copy(cfg.camOffset);
+          const xOffset = window.innerWidth > 768 && state.drawerOpen ? 1.35 : 0;
+          controlsTargetPos.set(cfg.pos.x + xOffset, cfg.pos.y, cfg.pos.z);
+          isCameraTransitioning = true;
+        }
+
+        document.querySelectorAll('.node-nav-btn').forEach(btn => {
+          btn.classList.remove('ring-2', 'ring-offset-1', 'ring-indigo-500');
+        });
+        const navBtn = document.getElementById('nav-' + nodeId);
+        if (navBtn) {
+          navBtn.classList.add('ring-2', 'ring-offset-1', 'ring-indigo-500');
+        }
+
+        if (!state.drawerOpen) {
+          toggleDrawer();
+        }
+        renderDrawer();
+      }
+
+      function onCanvasPointerDown(event) {
+        if (!raycaster || !camera || !renderer) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        if (hits.length > 0) {
+          const data = hits[0].object.userData;
+          if (!data || !data.nodeId) return;
+
+          if (typeof data.vocabIdx === 'number') {
+            state.vocabViewMode = 'deck';
+            state.currentVocabIdx = data.vocabIdx;
+            state.isDeckFlipped = false;
+            highlight3DVocabPlaque(data.vocabIdx);
+            focusNode('vocab');
+            if (state.autoRead) {
+              speakVocabItem(data.vocabIdx, false);
+            }
+            return;
+          }
+
+          focusNode(data.nodeId);
+          const sec = LESSON_DATA[data.nodeId];
+          if (sec && state.autoRead) {
+            speakText(state.langMode === 'vi' ? sec.titleVi : sec.titleEn, state.langMode === 'vi' ? 'vi-VN' : 'en-US');
+          }
+        }
+      }
+
+      function onWindowResize() {
+        if (!camera || !renderer) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+
+      function updateProjectedBadges() {
+        if (!camera) return;
+        const tempV = new THREE.Vector3();
+        NODE_CONFIGS.forEach(cfg => {
+          const group = nodeGroups[cfg.id];
+          const el = badgeElements[cfg.id];
+          if (!group || !el) return;
+
+          tempV.copy(group.position);
+          tempV.y += cfg.id === 'core' ? 1.55 : 1.95;
+          tempV.project(camera);
+
+          if (tempV.z > 1) {
+            el.style.display = 'none';
+            return;
+          }
+          el.style.display = 'block';
+          const x = (tempV.x * 0.5 + 0.5) * window.innerWidth;
+          const y = (-tempV.y * 0.5 + 0.5) * window.innerHeight;
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+        });
+      }
+
+      // =========================================================================
+      // 5. GLOBAL EVENT DELEGATION (ZERO INLINE ONCLICK SYNTAX ERRORS)
+      // =========================================================================
+      function setupEventDelegation() {
+        document.addEventListener('click', (event) => {
+          const target = event.target.closest('[data-action]');
+          if (!target) return;
+
+          const action = target.getAttribute('data-action');
+
+          if (action === 'set-lang') {
+            setLangMode(target.getAttribute('data-lang'));
+          } else if (action === 'toggle-rate') {
+            state.speechRate = state.speechRate === 1.0 ? 0.75 : 1.0;
+            document.getElementById('rate-label').textContent =
+              state.speechRate === 1.0 ? '1.0x' : '0.75x';
+            showToast(
+              state.speechRate === 0.75
+                ? '🐢 Chế độ đọc chậm luyện phát âm (0.75x)'
+                : '⚡ Tốc độ đọc tiêu chuẩn (1.0x)'
+            );
+          } else if (action === 'toggle-autoread') {
+            state.autoRead = !state.autoRead;
+            const btn = document.getElementById('btn-autoread');
+            const lbl = document.getElementById('autoread-label');
+            if (state.autoRead) {
+              btn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white border border-emerald-700 text-xs font-bold shadow-xs transition';
+              lbl.textContent = state.langMode === 'vi' ? 'Tự đọc: BẬT' : 'Auto: ON';
+            } else {
+              btn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold transition';
+              lbl.textContent = state.langMode === 'vi' ? 'Tự đọc: TẮT' : 'Auto: OFF';
+            }
+          } else if (action === 'reset-camera') {
+            focusNode('core');
+          } else if (action === 'toggle-drawer') {
+            toggleDrawer();
+          } else if (action === 'focus-node') {
+            const nId = target.getAttribute('data-node');
+            focusNode(nId);
+            const sec = LESSON_DATA[nId];
+            if (sec && state.autoRead) {
+              speakText(state.langMode === 'vi' ? sec.titleVi : sec.titleEn, state.langMode === 'vi' ? 'vi-VN' : 'en-US');
+            }
+          } else if (action === 'read-section') {
+            readCurrentSection();
+          } else if (action === 'speak-card') {
+            speakCardById(target.getAttribute('data-card-id'));
+          } else if (action === 'toggle-card-trans') {
+            const cId = target.getAttribute('data-card-id');
+            state.revealedCards[cId] = !state.revealedCards[cId];
+            renderDrawer();
+          } else if (action === 'vocab-mode') {
+            state.vocabViewMode = target.getAttribute('data-mode');
+            renderDrawer();
+          } else if (action === 'speak-vocab') {
+            event.stopPropagation();
+            const idx = parseInt(target.getAttribute('data-idx'), 10);
+            const isFull = target.getAttribute('data-full') === '1';
+            speakVocabItem(idx, isFull);
+          } else if (action === 'flip-deck-card') {
+            state.isDeckFlipped = !state.isDeckFlipped;
+            const cardEl = document.getElementById('active-flashcard');
+            if (cardEl) cardEl.classList.toggle('is-flipped', state.isDeckFlipped);
+            if (state.autoRead) {
+              const item = LESSON_DATA.vocab.vocabList[state.currentVocabIdx];
+              if (item) {
+                if (state.isDeckFlipped) {
+                  speakText(state.langMode === 'vi' ? `${item.vi}. ${item.exVi}` : item.exEn, state.langMode === 'vi' ? 'vi-VN' : 'en-US');
+                } else {
+                  speakText(item.en, 'en-US');
+                }
+              }
+            }
+          } else if (action === 'prev-vocab' || action === 'next-vocab' || action === 'select-vocab') {
+            const total = LESSON_DATA.vocab.vocabList.length;
+            if (action === 'prev-vocab') {
+              state.currentVocabIdx = (state.currentVocabIdx - 1 + total) % total;
+            } else if (action === 'next-vocab') {
+              state.currentVocabIdx = (state.currentVocabIdx + 1) % total;
+            } else {
+              state.currentVocabIdx = parseInt(target.getAttribute('data-idx'), 10);
+            }
+            state.isDeckFlipped = false;
+            highlight3DVocabPlaque(state.currentVocabIdx);
+            renderDrawer();
+            if (state.autoRead) {
+              speakVocabItem(state.currentVocabIdx, false);
+            }
+          } else if (action === 'flip-grid-card') {
+            const idx = parseInt(target.getAttribute('data-idx'), 10);
+            state.flippedGridCards[idx] = !state.flippedGridCards[idx];
+            renderDrawer();
+            if (state.autoRead) {
+              const item = LESSON_DATA.vocab.vocabList[idx];
+              if (item) {
+                if (state.flippedGridCards[idx]) {
+                  speakText(state.langMode === 'vi' ? `${item.vi}. ${item.exVi}` : item.exEn, state.langMode === 'vi' ? 'vi-VN' : 'en-US');
+                } else {
+                  speakText(item.en, 'en-US');
+                }
+              }
+            }
+          } else if (action === 'toggle-sightline') {
+            state.showElevationBeam = !state.showElevationBeam;
+            rebuild3DRightTriangle();
+            renderDrawer();
+          } else if (action === 'preset-tri') {
+            state.angleBDeg = parseInt(target.getAttribute('data-b'), 10);
+            state.legC = parseFloat(target.getAttribute('data-c'));
+            rebuild3DRightTriangle();
+            renderDrawer();
+          } else if (action === 'speak-lab-solver') {
+            const B = state.angleBDeg;
+            const C = 90 - B;
+            const radB = (B * Math.PI) / 180;
+            const bVal = (state.legC * Math.tan(radB)).toFixed(2);
+            const aVal = (state.legC / Math.cos(radB)).toFixed(2);
+            speakText(
+              state.langMode === 'vi'
+                ? `Trong tam giác vuông ABC có góc B bằng ${B} độ và cạnh AB bằng ${state.legC} xăng-ti-mét: góc C bằng ${C} độ, cạnh AC xấp xỉ ${bVal} xăng-ti-mét và cạnh huyền BC xấp xỉ ${aVal} xăng-ti-mét.`
+                : `In right triangle ABC with angle B equal to ${B} degrees and AB equal to ${state.legC} centimeters: angle C equals ${C} degrees, leg AC is approximately ${bVal} centimeters, and hypotenuse BC is approximately ${aVal} centimeters.`,
+              state.langMode === 'vi' ? 'vi-VN' : 'en-US'
+            );
+          } else if (action === 'answer-quiz') {
+            const qIdx = parseInt(target.getAttribute('data-q'), 10);
+            const oIdx = parseInt(target.getAttribute('data-o'), 10);
+            const q = QUIZ_QUESTIONS[qIdx];
+            if (!q) return;
+            const isCorrect = !!q.options[oIdx].correct;
+            state.quizAnswers[qIdx] = { chosenIdx: oIdx, isCorrect };
+            renderDrawer();
+            if (isCorrect) {
+              speakText(state.langMode === 'vi' ? q.expVi : q.expEn, state.langMode === 'vi' ? 'vi-VN' : 'en-US');
+            }
+          }
+        });
+
+        // Keyboard shortcuts for Flashcard Deck navigation
+        window.addEventListener('keydown', (e) => {
+          if (state.activeNodeId === 'vocab' && state.vocabViewMode === 'deck') {
+            const total = LESSON_DATA.vocab.vocabList.length;
+            if (e.key === 'ArrowRight') {
+              state.currentVocabIdx = (state.currentVocabIdx + 1) % total;
+              state.isDeckFlipped = false;
+              highlight3DVocabPlaque(state.currentVocabIdx);
+              renderDrawer();
+              if (state.autoRead) speakVocabItem(state.currentVocabIdx, false);
+            } else if (e.key === 'ArrowLeft') {
+              state.currentVocabIdx = (state.currentVocabIdx - 1 + total) % total;
+              state.isDeckFlipped = false;
+              highlight3DVocabPlaque(state.currentVocabIdx);
+              renderDrawer();
+              if (state.autoRead) speakVocabItem(state.currentVocabIdx, false);
+            } else if (e.key === ' ') {
+              e.preventDefault();
+              state.isDeckFlipped = !state.isDeckFlipped;
+              const cardEl = document.getElementById('active-flashcard');
+              if (cardEl) cardEl.classList.toggle('is-flipped', state.isDeckFlipped);
+            }
+          }
+        });
+      }
+
+      // =========================================================================
+      // 6. ANIMATION LOOP & SAFE INITIALIZATION
+      // =========================================================================
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        if (!renderer || !scene || !camera) return;
+
+        const elapsed = clock.getElapsedTime();
+
+        NODE_CONFIGS.forEach((cfg, idx) => {
+          const group = nodeGroups[cfg.id];
+          if (!group) return;
+
+          const activeCamNode = state.activeNodeId === 'lab' ? 'core' : state.activeNodeId;
+          const isSelected = activeCamNode === cfg.id;
+          const targetScale = isSelected ? 1.13 : 1.0;
+          group.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.08);
+
+          group.position.y = group.userData.baseY + Math.sin(elapsed * 1.8 + idx) * 0.13;
+
+          if (cfg.id === 'core') {
+            group.children[0].rotation.y = elapsed * 0.38;
+            if (group.userData.rings) {
+              group.userData.rings[0].rotation.z = elapsed * 0.55;
+              group.userData.rings[1].rotation.x = elapsed * 0.45;
+            }
+          } else if (group.userData.emblem) {
+            group.userData.emblem.rotation.y = elapsed * 0.72 + idx;
+          }
+
+          if (cfg.id === 'vocab' && vocab3DPlaques.length > 0) {
+            vocab3DPlaques.forEach((plaque, pIdx) => {
+              const ang = plaque.userData.orbitAngle + elapsed * 0.24;
+              const r = plaque.userData.orbitRadius;
+              plaque.position.x = Math.cos(ang) * r;
+              plaque.position.z = Math.sin(ang) * r;
+              plaque.position.y = plaque.userData.baseY + Math.sin(elapsed * 2 + pIdx) * 0.1;
+              plaque.lookAt(camera.position);
+            });
+          }
+        });
+
+        if (isCameraTransitioning) {
+          camera.position.lerp(cameraTargetPos, 0.06);
+          if (controls) {
+            controls.target.lerp(controlsTargetPos, 0.06);
+          } else {
+            camera.lookAt(controlsTargetPos);
+          }
+          if (camera.position.distanceTo(cameraTargetPos) < 0.05) {
+            isCameraTransitioning = false;
+          }
+        }
+
+        if (controls) controls.update();
+        updateProjectedBadges();
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        setupEventDelegation();
+        init3D();
+        setLangMode('bi');
+        focusNode('core');
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>
